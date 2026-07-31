@@ -20,8 +20,16 @@ DOC_PATHS = [
 ]
 
 
+def source_family(path: str) -> str:
+    """Return the top-level documentation family for a path."""
+    for family in ("langchain", "deepagents", "langgraph"):
+        if f"/{family}/" in f"/{path}/":
+            return family
+    return "unknown"
+
+
 def load_langchain_docs(doc_paths: list[str] | None = None) -> list[Document]:
-    """Fetch the selected LangChain documentation pages as markdown documents."""
+    """Fetch selected documentation pages with retrieval metadata."""
     docs: list[Document] = []
     for path in doc_paths or DOC_PATHS:
         url = f"{DOCS_BASE}/{path}.md"
@@ -31,7 +39,16 @@ def load_langchain_docs(doc_paths: list[str] | None = None) -> list[Document]:
         except requests.RequestException as exc:
             print(f"Skipping {url}: {exc}")
             continue
-        docs.append(Document(response.text, metadata={"source": f"{DOCS_BASE}/{path}"}))
+        docs.append(
+            Document(
+                response.text,
+                metadata={
+                    "source": f"{DOCS_BASE}/{path}",
+                    "path": path,
+                    "source_family": source_family(path),
+                },
+            )
+        )
     return docs
 
 
